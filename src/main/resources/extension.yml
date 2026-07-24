@@ -1,0 +1,5 @@
+name: FarmerRobot
+version: '${version}'
+
+main: net.joseplay.farmerRobot.FarmerRobot
+api-version: '1.21'
