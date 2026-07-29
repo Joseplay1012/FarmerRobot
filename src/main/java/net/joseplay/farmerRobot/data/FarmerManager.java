@@ -1,5 +1,6 @@
 package net.joseplay.farmerRobot.data;
 
+import net.joseplay.farmerRobot.FarmerRobot;
 import net.joseplay.farmerRobot.entities.FarmerBot;
 import net.joseplay.farmerRobot.entities.implement.FarmerBotImpl;
 import org.bukkit.Location;
@@ -26,6 +27,10 @@ public class FarmerManager {
         farmersBotsMap.put(farmerBot.uuid(), farmerBot);
 
         farmerBot.spawn();
+
+        if (FarmerRobot.getInstance().getFarmerRunnable() != null) {
+            FarmerRobot.getInstance().getFarmerRunnable().registerBot(farmerBot);
+        }
     }
 
     public void stopFarmerBot(UUID uuid){
@@ -36,6 +41,10 @@ public class FarmerManager {
 
             ownersMap.getOrDefault(farmerBot.ownerUUID(), new HashSet<>())
                     .removeIf(id -> Objects.equals(id, uuid));
+
+            if (FarmerRobot.getInstance().getFarmerRunnable() != null) {
+                FarmerRobot.getInstance().getFarmerRunnable().unregisterBot(uuid);
+            }
         }
     }
 

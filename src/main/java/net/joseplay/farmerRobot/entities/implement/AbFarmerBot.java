@@ -6,6 +6,7 @@ import org.bukkit.Location;
 import java.util.UUID;
 
 public abstract class AbFarmerBot implements FarmerBot {
+    public int tickCooldown = 0;
     public final UUID uuid;
     public final UUID ownerUuid;
     public Location location;
@@ -25,6 +26,41 @@ public abstract class AbFarmerBot implements FarmerBot {
     @Override
     public UUID uuid() {
         return uuid;
+    }
+
+    @Override
+    public void tickLogic() {
+        if (tickCooldown > 0) {
+            tickCooldown--;
+            return;
+        }
+
+        // executa
+        tick();
+
+        tickCooldown = getInterval();
+    }
+
+    @Override
+    public int getCooldown() {
+        return tickCooldown;
+    }
+
+    @Override
+    public void setCooldown(int ticks) {
+        this.tickCooldown = ticks;
+    }
+
+    @Override
+    public void decrementCooldown() {
+        if (this.tickCooldown > 0) {
+            this.tickCooldown--;
+        }
+    }
+
+    @Override
+    public int getInterval() {
+        return 5 * 20;
     }
 
     @Override

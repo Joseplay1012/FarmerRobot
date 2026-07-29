@@ -5,6 +5,7 @@ import net.joseplay.allianceutils.api.extensions.Alliance;
 import net.joseplay.allianceutils.api.extensions.AlliancePlugin;
 import net.joseplay.allianceutils.api.extensions.interfaces.AllianceCommandExecutor;
 import net.joseplay.farmerRobot.data.FarmerManager;
+import net.joseplay.farmerRobot.run.FarmerListener;
 import net.joseplay.farmerRobot.run.FarmerRunnable;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -27,6 +28,7 @@ public final class FarmerRobot extends AlliancePlugin {
 
         getTaskManager().runTaskTimer(farmerRunnable, 0, 1);
 
+        Alliance.getAllianceListenerManager().registerListener(this, new FarmerListener());
 
         Alliance.getAllianceCommandManager().registerCommand(this, new AllianceCommandExecutor() {
             @Override
@@ -62,6 +64,10 @@ public final class FarmerRobot extends AlliancePlugin {
 
     public FarmerManager getFarmerManager() {
         return farmerManager;
+    }
+
+    public FarmerRunnable getFarmerRunnable() {
+        return farmerRunnable;
     }
 
     public static FarmerRobot getInstance() {

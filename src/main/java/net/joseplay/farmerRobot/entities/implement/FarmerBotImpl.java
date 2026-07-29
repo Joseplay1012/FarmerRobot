@@ -1,10 +1,13 @@
 package net.joseplay.farmerRobot.entities.implement;
 
+import net.joseplay.allianceutils.Allianceutils;
 import net.joseplay.allianceutils.Statics.SkullApi;
 import net.joseplay.farmerRobot.entities.FarmerBot;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Ageable;
@@ -13,14 +16,18 @@ import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class FarmerBotImpl extends AbFarmerBot {
     private Entity entity;
     private int size = 1;
+    private boolean isRuturned = false;
+    private final Set<BlockPos> targetBlocks = new LinkedHashSet<>();
+    private int animationTick = 0;
 
     public FarmerBotImpl(UUID uuid, UUID ownerUuid, Location location, int size) {
         super(uuid, ownerUuid, location);
@@ -40,6 +47,7 @@ public class FarmerBotImpl extends AbFarmerBot {
 
 
         spawnArmorStand();
+        scanVolume();
     }
 
     private void spawnArmorStand(){
@@ -50,8 +58,9 @@ public class FarmerBotImpl extends AbFarmerBot {
         armorStand.setMarker(true);
         armorStand.setInvulnerable(true);
         armorStand.setGravity(false);
+        armorStand.setCustomNameVisible(true);
 
-        ItemStack skull = SkullApi.getSkull("a", List.of(), "http://textures.minecraft.net/texture/cecd5cc40356da77fd25572763e393617676710d3b610f65d6f5806246d97777");
+        ItemStack skull = SkullApi.getSkull("a", java.util.List.of(), "http://textures.minecraft.net/texture/cecd5cc40356da77fd25572763e393617676710d3b610f65d6f5806246d97777");
 
         armorStand.setHelmet(skull);
 
@@ -64,9 +73,37 @@ public class FarmerBotImpl extends AbFarmerBot {
     }
 
     @Override
+    public void tickLogic() {
+        if (entity != null) {
+            entity.setCustomName("Cooldown: " + tickCooldown + " ticks");
+        }
+        super.tickLogic();
+    }
+
+    @Override
     public void anim() {
-        spawnParticles();
-        //spawnBordes();
+        if (entity == null) return;
+        animationTick++;
+
+        Location base = entity.getLocation().clone();
+
+        // Farmer watering animation: drip water drops from sides as if watering crops
+        if (animationTick % 4 == 0) {
+            double angle = animationTick * 0.4;
+            double radius = 0.4;
+            double x = Math.cos(angle) * radius;
+            double z = Math.sin(angle) * radius;
+            
+            // Drip water particles falling down
+            base.getWorld().spawnParticle(Particle.DRIPPING_WATER, base.clone().add(x, 1.2, z), 1, 0, 0, 0, 0);
+        }
+
+        // Tilling/Soil particles: compost crumbs popping from the ground under the bot
+        if (animationTick % 6 == 0) {
+            double rx = ThreadLocalRandom.current().nextDouble(-0.6, 0.6);
+            double rz = ThreadLocalRandom.current().nextDouble(-0.6, 0.6);
+            base.getWorld().spawnParticle(Particle.COMPOSTER, base.clone().add(rx, 0.1, rz), 1, 0.05, 0.05, 0.05, 0.01);
+        }
     }
 
     @Override
@@ -80,23 +117,80 @@ public class FarmerBotImpl extends AbFarmerBot {
         return size;
     }
 
+    private void returnToSpawn(){
+        if (isRuturned) return;
+
+        Bukkit.getScheduler().runTaskLater(Allianceutils.getPlugin(), () -> {
+            if (entity != null) {
+
+                entity.teleport(location);
+                isRuturned = false;
+            }
+        }, 2 * 20);
+
+        isRuturned = true;
+    }
+
     private void growPlants(){
-        List<Block> ageables = getPlants();
+        if (!isChunkLoaded()) return;
 
+        BlockPos targetPos = null;
+        Block block = null;
 
-        for (Block block : ageables){
+        Iterator<BlockPos> iterator = targetBlocks.iterator();
+        while (iterator.hasNext()) {
+            BlockPos pos = iterator.next();
+            Block b = location.getWorld().getBlockAt(pos.x(), pos.y(), pos.z());
+            if (isTargetBlock(b)) {
+                targetPos = pos;
+                block = b;
+                break;
+            } else {
+                iterator.remove(); // Stale cache entry, remove it
+            }
+        }
 
+        if (block == null) {
+            return;
+        }
 
-            if (block.getBlockData() instanceof Ageable ageable){
+        // Check if it's FARMLAND and the block above is AIR, we plant it
+        if (block.getType().isAir() && block.getRelative(BlockFace.DOWN).getType() == Material.FARMLAND) {
 
-                if (ageable.getAge() < ageable.getMaximumAge()){
-
-                    ageable.setAge(ageable.getAge() + 1);
-                    block.setBlockData(ageable);
-                    spawnLine(block.getLocation(), Particle.END_ROD, 0.3);
-                }
+            // Teleport to crop location
+            if (entity != null) {
+                entity.teleport(block.getLocation().clone().add(0.5, 0, 0.5));
+                // Compost particle burst representing planting seeds
+                block.getWorld().spawnParticle(Particle.COMPOSTER, block.getLocation().clone().add(0.5, 0.2, 0.5), 10, 0.25, 0.1, 0.25, 0.02);
+                returnToSpawn();
             }
 
+            block.setType(Material.WHEAT);
+            targetBlocks.remove(targetPos);
+            targetBlocks.add(targetPos); // Add it back as wheat of age 0
+            return;
+        }
+
+        // Check if it's a crop that can be grown
+        if (block.getBlockData() instanceof Ageable ageable) {
+            if (ageable.getAge() < ageable.getMaximumAge()) {
+
+                // Teleport to crop location
+                if (entity != null) {
+                    entity.teleport(block.getLocation().clone().add(0.5, 0, 0.5));
+                    // Happy villager sparkles representing plant growth
+                    block.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, block.getLocation().clone().add(0.5, 0.5, 0.5), 12, 0.25, 0.25, 0.25, 0.05);
+                    returnToSpawn();
+                }
+
+                ageable.setAge(ageable.getAge() + 1);
+                block.setBlockData(ageable);
+
+                targetBlocks.remove(targetPos);
+                if (ageable.getAge() < ageable.getMaximumAge()) {
+                    targetBlocks.add(targetPos);
+                }
+            }
         }
     }
 
@@ -143,53 +237,63 @@ public class FarmerBotImpl extends AbFarmerBot {
         }
     }
 
-    private void spawnParticles() {
 
-
-        double x = ThreadLocalRandom.current().nextDouble(-2, 2);
-        double y = ThreadLocalRandom.current().nextDouble(-2, 2);
-        double z = ThreadLocalRandom.current().nextDouble(-2, 2);
-
-        Location center = entity.getLocation().clone().add(0, 2, 0);
-
-
-        entity.getWorld().spawnParticle(Particle.FIREWORK, center.add(x, y, z), 1, 0,0 ,0, 0);
+    private boolean isChunkLoaded() {
+        return location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
-    private List<Block> getPlants(){
-        List<Block> blocks = new ArrayList<>();
-        Block center = location.getBlock();
+    public boolean isTargetBlock(Block block) {
+        if (block == null) return false;
+        if (block.getBlockData() instanceof Ageable ageable) {
+            return ageable.getAge() < ageable.getMaximumAge();
+        }
+        if (block.getType().isAir()) {
+            return block.getRelative(BlockFace.DOWN).getType() == Material.FARMLAND;
+        }
+        return false;
+    }
 
-        int current = 0;
+    public void scanVolume() {
+        targetBlocks.clear();
+        if (!isChunkLoaded()) return;
+
+        World world = location.getWorld();
+        int cx = location.getBlockX();
+        int cy = location.getBlockY();
+        int cz = location.getBlockZ();
 
         for (int y = -size; y <= size; y++) {
             for (int x = -size; x <= size; x++) {
                 for (int z = -size; z <= size; z++) {
-                    if (current >= 1) return blocks;
-
-                    Block block = location.getWorld().getBlockAt(
-                            center.getX() + x,
-                            center.getY() + y,
-                            center.getZ() + z);
-
-
-                    if (block.getBlockData() instanceof Ageable ageable){
-                        if (ageable.getAge() != ageable.getMaximumAge()) {
-                            current++;
-                            blocks.add(block);
-                        }
-                    }
-
-                    if (block.getType() == Material.FARMLAND){
-
-                        if (block.getRelative(BlockFace.UP).getType() == Material.AIR){
-                            block.getRelative(BlockFace.UP).setType(Material.WHEAT);
-                        }
+                    Block block = world.getBlockAt(cx + x, cy + y, cz + z);
+                    if (isTargetBlock(block)) {
+                        targetBlocks.add(new BlockPos(cx + x, cy + y, cz + z));
                     }
                 }
             }
         }
-
-        return blocks;
     }
+
+    public boolean isInRange(Block block) {
+        int bx = block.getX();
+        int by = block.getY();
+        int bz = block.getZ();
+        int cx = location.getBlockX();
+        int cy = location.getBlockY();
+        int cz = location.getBlockZ();
+        return bx >= cx - size && bx <= cx + size &&
+               by >= cy - size && by <= cy + size &&
+               bz >= cz - size && bz <= cz + size;
+    }
+
+    public void updateCacheAt(Block block) {
+        BlockPos pos = new BlockPos(block.getX(), block.getY(), block.getZ());
+        if (isTargetBlock(block)) {
+            targetBlocks.add(pos);
+        } else {
+            targetBlocks.remove(pos);
+        }
+    }
+
+    public record BlockPos(int x, int y, int z) {}
 }
