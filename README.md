@@ -53,6 +53,10 @@ mvn clean package
 
 Após a compilação, o JAR gerado na pasta `target` deve ser colocado na pasta `plugins/AllianceUtils/extensions/` do seu servidor Spigot/Paper. Além disso, certifique-se de instalar a dependência `AllianceUtils` baixando-a em [https://github.com/joseplay1012/allianceutils](https://github.com/joseplay1012/allianceutils).
 
+
+> [!NOTE]
+> Este sistema **não é persistente**. Ou seja, ao reiniciar os robôs, todos eles serão perdidos.
+> Caso necessário, você pode modificar a implementação para adicionar persistência.
 ---
 
 # FarmerRobot (EN)
@@ -104,4 +108,10 @@ To compile the project, use Maven:
 mvn clean package
 ```
 
+
+
 After compilation, place the generated JAR file from the `target` directory into the `plugins/AllianceUtils/extensions/` folder of your Spigot/Paper server. Additionally, make sure to install the `AllianceUtils` dependency by downloading it from [https://github.com/joseplay1012/allianceutils](https://github.com/joseplay1012/allianceutils).
+
+> [!NOTE]
+> This system is **not persistent**. In other words, restarting the robots will result in them all being lost.
+> If necessary, you can modify the implementation to add persistence.
