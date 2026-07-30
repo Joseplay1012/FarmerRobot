@@ -5,11 +5,10 @@ import net.joseplay.allianceutils.api.extensions.Alliance;
 import net.joseplay.allianceutils.api.extensions.AlliancePlugin;
 import net.joseplay.allianceutils.api.extensions.interfaces.AllianceCommandExecutor;
 import net.joseplay.farmerRobot.data.FarmerManager;
-import net.joseplay.farmerRobot.run.FarmerListener;
+import net.joseplay.farmerRobot.listeners.FarmerListener;
 import net.joseplay.farmerRobot.run.FarmerRunnable;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
 
@@ -17,6 +16,7 @@ public final class FarmerRobot extends AlliancePlugin {
     private static FarmerManager farmerManager;
     private static FarmerRobot instance;
     private FarmerRunnable farmerRunnable;
+    public static String METADATA_KEY = "FARMER_ROBOT";
 
     @Override
     public void onEnable(Allianceutils plugin) {

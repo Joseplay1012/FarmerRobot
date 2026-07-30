@@ -2,7 +2,12 @@ package net.joseplay.farmerRobot.entities.implement;
 
 import net.joseplay.farmerRobot.entities.FarmerBot;
 import org.bukkit.Location;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.configuration.serialization.ConfigurationSerializable;
+import org.jetbrains.annotations.NotNull;
 
+import java.util.Map;
 import java.util.UUID;
 
 public abstract class AbFarmerBot implements FarmerBot {

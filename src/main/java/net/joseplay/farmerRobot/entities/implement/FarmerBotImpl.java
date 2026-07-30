@@ -2,7 +2,9 @@ package net.joseplay.farmerRobot.entities.implement;
 
 import net.joseplay.allianceutils.Allianceutils;
 import net.joseplay.allianceutils.Statics.SkullApi;
+import net.joseplay.farmerRobot.FarmerRobot;
 import net.joseplay.farmerRobot.entities.FarmerBot;
+import net.joseplay.farmerRobot.enums.RobotType;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -14,12 +16,11 @@ import org.bukkit.block.data.Ageable;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.NotNull;
 
-import java.util.Iterator;
-import java.util.LinkedHashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class FarmerBotImpl extends AbFarmerBot {
@@ -60,6 +61,8 @@ public class FarmerBotImpl extends AbFarmerBot {
         armorStand.setGravity(false);
         armorStand.setCustomNameVisible(true);
 
+        armorStand.setMetadata(FarmerRobot.METADATA_KEY, new FixedMetadataValue(Allianceutils.getPlugin(), armorStand.getUniqueId().toString()));
+
         ItemStack skull = SkullApi.getSkull("a", java.util.List.of(), "http://textures.minecraft.net/texture/cecd5cc40356da77fd25572763e393617676710d3b610f65d6f5806246d97777");
 
         armorStand.setHelmet(skull);
@@ -75,7 +78,9 @@ public class FarmerBotImpl extends AbFarmerBot {
     @Override
     public void tickLogic() {
         if (entity != null) {
-            entity.setCustomName("Cooldown: " + tickCooldown + " ticks");
+            String color = "§a";
+
+            entity.setCustomName("Cooldown: " + color + "" + tickCooldown + "§r ticks");
         }
         super.tickLogic();
     }
@@ -87,22 +92,15 @@ public class FarmerBotImpl extends AbFarmerBot {
 
         Location base = entity.getLocation().clone();
 
-        // Farmer watering animation: drip water drops from sides as if watering crops
-        if (animationTick % 4 == 0) {
-            double angle = animationTick * 0.4;
-            double radius = 0.4;
-            double x = Math.cos(angle) * radius;
-            double z = Math.sin(angle) * radius;
-            
-            // Drip water particles falling down
-            base.getWorld().spawnParticle(Particle.DRIPPING_WATER, base.clone().add(x, 1.2, z), 1, 0, 0, 0, 0);
+        //If not rain
+        if (base.getWorld() == null || !base.isWorldLoaded()) {
+            return;
         }
 
-        // Tilling/Soil particles: compost crumbs popping from the ground under the bot
-        if (animationTick % 6 == 0) {
-            double rx = ThreadLocalRandom.current().nextDouble(-0.6, 0.6);
-            double rz = ThreadLocalRandom.current().nextDouble(-0.6, 0.6);
-            base.getWorld().spawnParticle(Particle.COMPOSTER, base.clone().add(rx, 0.1, rz), 1, 0.05, 0.05, 0.05, 0.01);
+        if (!base.getWorld().hasStorm()) {
+            summerAnim(base);
+        } else {
+            rainAnim(base);
         }
     }
 
@@ -111,6 +109,11 @@ public class FarmerBotImpl extends AbFarmerBot {
         if (entity != null){
             entity.remove();
         }
+    }
+
+    @Override
+    public RobotType type() {
+        return RobotType.FARMER;
     }
 
     public int getSize() {
@@ -186,6 +189,7 @@ public class FarmerBotImpl extends AbFarmerBot {
                 ageable.setAge(ageable.getAge() + 1);
                 block.setBlockData(ageable);
 
+
                 targetBlocks.remove(targetPos);
                 if (ageable.getAge() < ageable.getMaximumAge()) {
                     targetBlocks.add(targetPos);
@@ -193,33 +197,6 @@ public class FarmerBotImpl extends AbFarmerBot {
             }
         }
     }
-
-    private void spawnLine(Location block, Particle particle, double spacing){
-        if (!block.getWorld().equals(location.getWorld())) return;
-
-        block = block.clone().add(0.5, 0.5, 0.5);
-        Location start = entity.getLocation().clone().add(0, 2, 0);
-
-        Vector direction = block.toVector().subtract(start.toVector());
-        double distence = direction.length();
-
-        direction.normalize().multiply(spacing);
-
-        Location current = start.clone();
-
-        for (double traveled = 0; traveled < distence; traveled += spacing){
-            location.getWorld().spawnParticle(
-                    particle,
-                    current,
-                    1,
-                    0,0,0,
-                    0
-            );
-
-            current.add(direction);
-        }
-    }
-
 
     private void spawnBordes(){
         for (int y = -size; y <= size; y++) {
@@ -237,13 +214,13 @@ public class FarmerBotImpl extends AbFarmerBot {
         }
     }
 
-
     private boolean isChunkLoaded() {
         return location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
     public boolean isTargetBlock(Block block) {
         if (block == null) return false;
+        if (isGrowingBlock(block.getType())) return false;
         if (block.getBlockData() instanceof Ageable ageable) {
             return ageable.getAge() < ageable.getMaximumAge();
         }
@@ -293,6 +270,46 @@ public class FarmerBotImpl extends AbFarmerBot {
         } else {
             targetBlocks.remove(pos);
         }
+    }
+
+    private void summerAnim(Location base) {
+        // Farmer watering animation: drip water drops from sides as if watering crops
+        if (animationTick % 4 == 0) {
+            double angle = animationTick * 0.4;
+            double radius = 0.4;
+            double x = Math.cos(angle) * radius;
+            double z = Math.sin(angle) * radius;
+
+            // Drip water particles falling down
+            base.getWorld().spawnParticle(Particle.DRIPPING_WATER, base.clone().add(x, 1.2, z), 1, 0, 0, 0, 0);
+        }
+
+        // Tilling/Soil particles: compost crumbs popping from the ground under the bot
+        if (animationTick % 6 == 0) {
+            double rx = ThreadLocalRandom.current().nextDouble(-0.6, 0.6);
+            double rz = ThreadLocalRandom.current().nextDouble(-0.6, 0.6);
+            base.getWorld().spawnParticle(Particle.COMPOSTER, base.clone().add(rx, 0.1, rz), 1, 0.05, 0.05, 0.05, 0.01);
+        }
+    }
+
+    public void rainAnim(Location base){
+        base = base.clone().add(0, 2, 0);
+
+
+        // Get random xyz to particle effects
+        double x = ThreadLocalRandom.current().nextDouble(-1, 1);
+        double y = ThreadLocalRandom.current().nextDouble(-1, 1);
+        double z = ThreadLocalRandom.current().nextDouble(-1, 1);
+
+        base.getWorld().spawnParticle(Particle.FIREWORK, base.add(x, y, z), 1, 0, 0, 0, 0);
+    }
+
+    private boolean isGrowingBlock(Material material){
+
+        return switch (material) {
+            case SUGAR_CANE, CACTUS, BAMBOO -> true;
+            default -> false;
+        };
     }
 
     public record BlockPos(int x, int y, int z) {}

@@ -1,18 +1,25 @@
-package net.joseplay.farmerRobot.run;
+package net.joseplay.farmerRobot.listeners;
 
 import net.joseplay.allianceutils.Allianceutils;
 import net.joseplay.farmerRobot.FarmerRobot;
 import net.joseplay.farmerRobot.entities.FarmerBot;
 import net.joseplay.farmerRobot.entities.implement.FarmerBotImpl;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Entity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.*;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.util.UUID;
 
 public class FarmerListener implements Listener {
     private final FarmerRobot plugin = FarmerRobot.getInstance();
@@ -75,6 +82,23 @@ public class FarmerListener implements Listener {
         if (event.getClickedBlock() != null) {
             Block clicked = event.getClickedBlock();
             Bukkit.getScheduler().runTask(Allianceutils.getPlugin(), () -> handleBlockChange(clicked));
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerInteractAtEntity(PlayerInteractAtEntityEvent event) {
+        if (event.getRightClicked().hasMetadata(FarmerRobot.METADATA_KEY)){
+            Entity entity = event.getRightClicked();
+
+            if (event.getPlayer().getInventory().getItemInMainHand().getType() == Material.STICK){
+                ItemStack itemStack = event.getPlayer().getInventory().getItemInMainHand();
+
+                if (itemStack.containsEnchantment(Enchantment.FLAME)){
+                    if (FarmerRobot.getInstance().getFarmerManager() != null){
+                        FarmerRobot.getInstance().getFarmerManager().stopFarmerBot(entity.getUniqueId());
+                    }
+                }
+            }
         }
     }
 }

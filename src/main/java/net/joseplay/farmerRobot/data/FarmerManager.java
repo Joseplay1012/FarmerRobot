@@ -4,6 +4,7 @@ import net.joseplay.farmerRobot.FarmerRobot;
 import net.joseplay.farmerRobot.entities.FarmerBot;
 import net.joseplay.farmerRobot.entities.implement.FarmerBotImpl;
 import org.bukkit.Location;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.util.*;
@@ -12,9 +13,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FarmerManager {
     private final Map<UUID, Set<UUID>> ownersMap = new ConcurrentHashMap<>();
     private final Map<UUID, FarmerBot> farmersBotsMap = new ConcurrentHashMap<>();
-
-
-
 
     public void spawnFarmer(Location location, Player player){
 
@@ -65,5 +63,7 @@ public class FarmerManager {
             stopFarmerBot(entry.getKey());
         }
     }
+
+    private YamlConfiguration serialize(FarmerBot farmerBot){return null;}
 
 }

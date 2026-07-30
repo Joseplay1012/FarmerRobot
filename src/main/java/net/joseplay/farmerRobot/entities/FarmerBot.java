@@ -1,5 +1,6 @@
 package net.joseplay.farmerRobot.entities;
 
+import net.joseplay.farmerRobot.enums.RobotType;
 import org.bukkit.Location;
 
 import java.util.UUID;
@@ -12,6 +13,8 @@ public interface FarmerBot {
     UUID ownerUUID();
 
     Location location();
+
+    RobotType type();
 
     void tick();
     void anim();

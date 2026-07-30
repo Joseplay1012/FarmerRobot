@@ -8,8 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FarmerRunnable extends BukkitRunnable {
-
-    private final FarmerRobot plugin = FarmerRobot.getInstance();
     private volatile List<FarmerBot> activeBots = new ArrayList<>();
     private final Object lock = new Object();
     private int registrationCounter = 0;
