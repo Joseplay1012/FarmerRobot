@@ -15,6 +15,7 @@ public abstract class AbFarmerBot implements FarmerBot {
     public final UUID uuid;
     public final UUID ownerUuid;
     public Location location;
+    private int interval = 5 * 20;
 
 
     public AbFarmerBot(UUID uuid, UUID ownerUuid, Location location){
@@ -65,7 +66,11 @@ public abstract class AbFarmerBot implements FarmerBot {
 
     @Override
     public int getInterval() {
-        return 5 * 20;
+        return interval;
+    }
+
+    public void setInterval(int interval) {
+        this.interval = interval;
     }
 
     @Override

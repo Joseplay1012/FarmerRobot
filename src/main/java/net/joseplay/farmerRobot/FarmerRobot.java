@@ -23,8 +23,9 @@ public final class FarmerRobot extends AlliancePlugin {
         instance = this;
 
         farmerManager = new FarmerManager();
-
         farmerRunnable = new FarmerRunnable();
+
+        farmerManager.loadAll();
 
         getTaskManager().runTaskTimer(farmerRunnable, 0, 1);
 

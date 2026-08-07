@@ -40,13 +40,6 @@ public class FarmerBotImpl extends AbFarmerBot {
 
     @Override
     public void spawn() {
-        Location loc = location;
-
-        loc.add(0, 5, 0);
-
-        location = loc;
-
-
         spawnArmorStand();
         scanVolume();
     }

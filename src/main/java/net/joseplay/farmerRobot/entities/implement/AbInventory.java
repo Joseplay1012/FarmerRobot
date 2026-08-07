@@ -18,4 +18,8 @@ public abstract class AbInventory extends AbFarmerBot {
     public List<ItemStack> getItems() {
         return items;
     }
+
+    public void setItems(List<ItemStack> items) {
+        this.items = items;
+    }
 }
