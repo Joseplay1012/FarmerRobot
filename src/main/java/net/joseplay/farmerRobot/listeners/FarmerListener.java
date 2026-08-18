@@ -3,7 +3,9 @@ package net.joseplay.farmerRobot.listeners;
 import net.joseplay.allianceutils.Allianceutils;
 import net.joseplay.farmerRobot.FarmerRobot;
 import net.joseplay.farmerRobot.entities.FarmerBot;
+import net.joseplay.farmerRobot.entities.implement.CollectBotImpl;
 import net.joseplay.farmerRobot.entities.implement.FarmerBotImpl;
+import net.joseplay.farmerRobot.gui.CollectBotGUI;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -85,11 +87,15 @@ public class FarmerListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onPlayerInteractAtEntity(PlayerInteractAtEntityEvent event) {
-        if (event.getRightClicked().hasMetadata(FarmerRobot.METADATA_KEY)){
-            Entity entity = event.getRightClicked();
+        Entity entity = event.getRightClicked();
 
+        if (entity.hasMetadata(FarmerRobot.METADATA_KEY)){
+            event.setCancelled(true);
+        }
+
+        if (entity.hasMetadata(FarmerRobot.FARMER_METADATA_KEY)){
             if (event.getPlayer().getInventory().getItemInMainHand().getType() == Material.STICK){
                 ItemStack itemStack = event.getPlayer().getInventory().getItemInMainHand();
 
@@ -98,6 +104,24 @@ public class FarmerListener implements Listener {
                         FarmerRobot.getInstance().getFarmerManager().stopFarmerBot(entity.getUniqueId());
                     }
                 }
+            }
+        } else if (entity.hasMetadata(FarmerRobot.COLLECT_METADATA_KEY)){
+            try {
+                String uuidString = entity.getMetadata(FarmerRobot.COLLECT_METADATA_KEY).getFirst().asString();
+                UUID uuid = UUID.fromString(uuidString);
+
+                System.out.println(uuidString);
+
+                CollectBotImpl bot = (CollectBotImpl) FarmerRobot.getInstance().getFarmerManager().getFarmerBot(uuid);
+
+                if (bot == null) {
+                    entity.remove();
+                    return;
+                }
+
+                new CollectBotGUI(bot).open(event.getPlayer());
+            } catch (Exception ignored){
+                ignored.printStackTrace();
             }
         }
     }

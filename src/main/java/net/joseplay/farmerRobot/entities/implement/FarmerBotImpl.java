@@ -49,12 +49,13 @@ public class FarmerBotImpl extends AbFarmerBot {
 
         ArmorStand armorStand = location.getWorld().spawn(location, ArmorStand.class);
         armorStand.setVisible(false);
-        armorStand.setMarker(true);
         armorStand.setInvulnerable(true);
         armorStand.setGravity(false);
         armorStand.setCustomNameVisible(true);
 
-        armorStand.setMetadata(FarmerRobot.METADATA_KEY, new FixedMetadataValue(Allianceutils.getPlugin(), armorStand.getUniqueId().toString()));
+        armorStand.setMetadata(FarmerRobot.METADATA_KEY, new FixedMetadataValue(Allianceutils.getPlugin(), uuid.toString()));
+
+        armorStand.setMetadata(FarmerRobot.FARMER_METADATA_KEY, new FixedMetadataValue(Allianceutils.getPlugin(), uuid.toString()));
 
         ItemStack skull = SkullApi.getSkull("a", java.util.List.of(), "http://textures.minecraft.net/texture/cecd5cc40356da77fd25572763e393617676710d3b610f65d6f5806246d97777");
 

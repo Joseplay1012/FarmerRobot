@@ -22,11 +22,17 @@ public class FarmerManager {
     private final Map<UUID, Set<UUID>> ownersMap = new ConcurrentHashMap<>();
     private final Map<UUID, FarmerBot> farmersBotsMap = new ConcurrentHashMap<>();
 
-    public void spawnFarmer(Location location, Player player){
+    public void spawnFarmer(Location location, Player player, RobotType type){
 
         location = location.clone().add(0, 5, 0);
 
-        FarmerBotImpl farmerBot = new FarmerBotImpl(UUID.randomUUID(), player.getUniqueId(), location, 10);
+        FarmerBot farmerBot = null;
+
+        if (type.equals(RobotType.FARMER)){
+            farmerBot = new FarmerBotImpl(UUID.randomUUID(), player.getUniqueId(), location, 10);
+        } else if (type.equals(RobotType.COLLECT)) {
+            farmerBot = new CollectBotImpl(UUID.randomUUID(), player.getUniqueId(), location, 10);
+        }
 
         ownersMap.computeIfAbsent(player.getUniqueId(), k -> ConcurrentHashMap.newKeySet())
                 .add(farmerBot.uuid());
@@ -158,6 +164,8 @@ public class FarmerManager {
             }
         } else if (farmerBot.type().equals(RobotType.FARMER) && farmerBot instanceof FarmerBotImpl impl){
             config.set("size", impl.getSize());
+        } else if (farmerBot.type().equals(RobotType.COLLECT) && farmerBot instanceof CollectBotImpl cb){
+            config.set("radius", cb.getRadius());
         }
 
         return config;
@@ -194,7 +202,7 @@ public class FarmerManager {
 
             }
 
-            CollectBotImpl bot = new CollectBotImpl(uuid, ownerUuid, location);
+            CollectBotImpl bot = new CollectBotImpl(uuid, ownerUuid, location, 10);
 
             bot.setItems(items);
             bot.setInterval(interval);
